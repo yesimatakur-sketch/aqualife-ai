@@ -67,9 +67,23 @@ const selectSurveys = db.prepare(`
 // ÖN YÜZ DOSYALARI
 // ====================================
 
+
 app.get("/", (req, res) => {
+    const ip = req.get("CF-Connecting-IP") ||
+        req.get("X-Forwarded-For")?.split(",").pop()?.trim() ||
+        req.socket.remoteAddress;
+
+    console.log(JSON.stringify({
+        event: "ZIYARETCI",
+        ip: require("node:net").isIP(ip || "") ? ip : "Bilinmiyor",
+        tarih: new Date().toLocaleString("tr-TR", {
+            timeZone: "Europe/Istanbul"
+        })
+    }));
+
     res.sendFile(path.join(__dirname, "index.html"));
 });
+
 const publicFiles = [
   
     "index.html",
