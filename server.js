@@ -5,8 +5,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
 const path = require("path");
-const fs = require("fs");
-const { DatabaseSync } = require("node:sqlite");
+const { Pool } = require("pg");
 
 const QUESTIONS = require("./questions.js");
 
@@ -19,7 +18,7 @@ app.use(express.json({ limit: "20kb" }));
 app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
 
     if (req.path.startsWith("/api/")) {
         res.setHeader("Cache-Control", "no-store");
@@ -29,44 +28,49 @@ app.use((req, res, next) => {
 });
 
 // ====================================
-// SQLITE VERİTABANI
+// POSTGRESQL VERITABANI (NEON)
 // ====================================
 
-const dataDirectory = path.join(__dirname, "data");
+if (!process.env.DATABASE_URL) {
+    console.error("DATABASE_URL is not configured.");
+    process.exit(1);
+}
 
-fs.mkdirSync(dataDirectory, { recursive: true });
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 5,
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 30000
+});
 
-const db = new DatabaseSync(
-    path.join(dataDirectory, "aqualife.sqlite")
-);
+pool.on("error", () => {
+    console.error("AquaLife: PostgreSQL bağlantı hatası.");
+});
 
-db.exec(`
-    PRAGMA journal_mode = WAL;
+async function initializeDatabase() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS surveys (
+            id SERIAL PRIMARY KEY,
+            answers TEXT NOT NULL,
+            version INTEGER NOT NULL DEFAULT 1,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+    `);
+}
 
-    CREATE TABLE IF NOT EXISTS surveys (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        answers TEXT NOT NULL,
-        version INTEGER NOT NULL DEFAULT 1,
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-`);
-
-const insertSurvey = db.prepare(`
-    INSERT INTO surveys (answers, version)
-    VALUES (?, 1)
-`);
-
-const selectSurveys = db.prepare(`
-    SELECT id, answers, created_at
-    FROM surveys
-    WHERE version = 1
-    ORDER BY id
-`);
+async function selectSurveys() {
+    const result = await pool.query(`
+        SELECT id, answers, created_at
+        FROM surveys
+        WHERE version = 1
+        ORDER BY id
+    `);
+    return result.rows;
+}
 
 // ====================================
-// ÖN YÜZ DOSYALARI
+// ON YUZ DOSYALARI VE ZIYARETCI TAKIBI
 // ====================================
-
 
 app.get("/", (req, res) => {
     const ip = req.get("CF-Connecting-IP") ||
@@ -85,23 +89,21 @@ app.get("/", (req, res) => {
 });
 
 const publicFiles = [
-  
     "index.html",
     "style.css",
     "questions.js",
     "script.js",
     "turkey.geojson",
     "turkey-provinces.geojson"
-
 ];
-publicFiles.forEach(file => {
 
+publicFiles.forEach(file => {
     app.get("/" + file, (req, res) => {
         res.sendFile(path.join(__dirname, file));
     });
 });
 
-// .env ve veritabanı dosyaları yayınlanmaz.
+// .env ve veritabani dosyalari yayinlanmaz.
 
 // ====================================
 // ANKET KAYDETME
@@ -115,7 +117,7 @@ app.post(
         limit: 10
     }),
 
-    (req, res) => {
+    async (req, res) => {
 
         const { answers, consent } = req.body || {};
 
@@ -135,21 +137,18 @@ app.post(
             const selected = answers[i];
 
             if (!Array.isArray(selected) || !selected.length) {
-
                 return res.status(400).json({
                     error: "Incomplete survey."
                 });
             }
 
             if (!question.multi && selected.length !== 1) {
-
                 return res.status(400).json({
                     error: "Invalid selection."
                 });
             }
 
             if (new Set(selected).size !== selected.length) {
-
                 return res.status(400).json({
                     error: "Duplicate selection."
                 });
@@ -160,7 +159,6 @@ app.post(
                 value < 0 ||
                 value >= question.options.length
             )) {
-
                 return res.status(400).json({
                     error: "Invalid option."
                 });
@@ -171,14 +169,23 @@ app.post(
                 selected.includes(question.exclusive) &&
                 selected.length > 1
             ) {
-
                 return res.status(400).json({
                     error: "Exclusive option conflict."
                 });
             }
         }
 
-        insertSurvey.run(JSON.stringify(answers));
+        try {
+            await pool.query(
+                "INSERT INTO surveys (answers, version) VALUES ($1, 1)",
+                [JSON.stringify(answers)]
+            );
+        } catch {
+            console.error("AquaLife: Anket kaydedilemedi.");
+            return res.status(503).json({
+                error: "Survey database unavailable."
+            });
+        }
 
         res.status(201).json({
             success: true
@@ -187,7 +194,7 @@ app.post(
 );
 
 // ====================================
-// YÖNETİCİ GÜVENLİĞİ
+// YONETICI GUVENLIGI
 // ====================================
 
 const sessions = new Map();
@@ -197,7 +204,6 @@ function passwordMatches(input, expected) {
     if (typeof input !== "string") return false;
 
     const a = crypto.createHash("sha256").update(input).digest();
-
     const b = crypto.createHash("sha256").update(expected).digest();
 
     return crypto.timingSafeEqual(a, b);
@@ -216,14 +222,12 @@ app.post(
         const expected = process.env.ADMIN_PASSWORD;
 
         if (!expected || expected.length < 12) {
-
             return res.status(503).json({
                 error: "Administrator password is not configured."
             });
         }
 
         if (!passwordMatches(req.body?.password, expected)) {
-
             return res.status(401).json({
                 error: "Incorrect password."
             });
@@ -276,12 +280,22 @@ app.post("/api/admin/logout", requireAdmin, (req, res) => {
 });
 
 // ====================================
-// ANKET İSTATİSTİKLERİ
+// ANKET ISTATISTIKLERI
 // ====================================
 
-app.get("/api/admin/results", requireAdmin, (req, res) => {
+app.get("/api/admin/results", requireAdmin, async (req, res) => {
 
-    const surveys = selectSurveys.all();
+    let surveys;
+
+    try {
+        surveys = await selectSurveys();
+    } catch {
+        console.error("AquaLife: Anket verileri alınamadı.");
+
+        return res.status(503).json({
+            error: "Survey database unavailable."
+        });
+    }
 
     const counts = QUESTIONS.map(question =>
         question.options.map(() => 0)
@@ -320,9 +334,19 @@ function csvCell(value) {
     return '"' + text.replaceAll('"', '""') + '"';
 }
 
-app.get("/api/admin/export", requireAdmin, (req, res) => {
+app.get("/api/admin/export", requireAdmin, async (req, res) => {
 
-    const surveys = selectSurveys.all();
+    let surveys;
+
+    try {
+        surveys = await selectSurveys();
+    } catch {
+        console.error("AquaLife: Anket verileri alınamadı.");
+
+        return res.status(503).json({
+            error: "Survey database unavailable."
+        });
+    }
 
     const english = req.query.lang === "en";
 
@@ -341,6 +365,7 @@ app.get("/api/admin/export", requireAdmin, (req, res) => {
 
         rows.push([
             survey.id,
+
             ...answers.map((selected, questionIndex) => {
 
                 return selected.map(optionIndex => {
@@ -370,10 +395,9 @@ app.get("/api/admin/export", requireAdmin, (req, res) => {
     res.send(csv);
 });
 
-
- // ====================================
- // AQUALIFE OLLAMA YAPAY ZEKA BAGLANTISI
- // ====================================
+// ====================================
+// AQUALIFE OLLAMA YAPAY ZEKA BAGLANTISI
+// ====================================
 
 app.post(
     "/api/chat",
@@ -404,10 +428,15 @@ app.post(
         }
 
         const safeCategories = Array.isArray(categories)
+
             ? categories.slice(0, 6).map(category => ({
+
                 name: String(category?.name || "").slice(0, 40),
+
                 litres: Number(category?.litres) || 0
+
             }))
+
             : [];
 
         try {
@@ -475,30 +504,24 @@ FORMAT:
 
                                     question,
 
-                                    dailyUsage:
-                                        Number(dailyUsage) || 0,
+                                    dailyUsage: Number(dailyUsage) || 0,
 
-                                    target:
-                                        Number(target) || 0,
+                                    target: Number(target) || 0,
 
                                     categories: safeCategories
-
                                 })
                             }
-
                         ],
 
                         options: {
-    temperature: 0.2,
-    num_predict: 300,
-    num_ctx: 4096,
-    repeat_penalty: 1.2,
-    repeat_last_n: 128,
-    top_p: 0.85
-}
-
+                            temperature: 0.2,
+                            num_predict: 300,
+                            num_ctx: 4096,
+                            repeat_penalty: 1.2,
+                            repeat_last_n: 128,
+                            top_p: 0.85
+                        }
                     })
-
                 }
             );
 
@@ -507,7 +530,6 @@ FORMAT:
                 throw new Error(
                     "Ollama HTTP error: " + response.status
                 );
-
             }
 
             const data = await response.json();
@@ -515,21 +537,15 @@ FORMAT:
             const answer = data.message?.content?.trim();
 
             if (!answer) {
-
                 throw new Error("Empty AI response");
-
             }
 
             console.log("AquaAI: Analiz tamamlandi.");
 
             res.json({
-
                 answer,
-
                 provider: "Ollama",
-
                 model: process.env.OLLAMA_MODEL || "qwen2.5:3b"
-
             });
 
         } catch (error) {
@@ -540,15 +556,12 @@ FORMAT:
             );
 
             res.status(502).json({
-
                 error: "Ollama AI service unavailable."
-
             });
-
         }
-
     }
 );
+
 // ====================================
 // BARAJ DOLULUK VERILERI API
 // ====================================
@@ -571,6 +584,7 @@ app.get("/api/dams", async (req, res) => {
 
         const response = await fetch(
             "https://www.dolulukorani.com/api/v1/provinces",
+
             {
                 signal: AbortSignal.timeout(15000),
 
@@ -605,16 +619,33 @@ app.get("/api/dams", async (req, res) => {
         res.status(502).json({
             error: "Baraj verileri alinamadi."
         });
-
     }
-
 });
+
 // ====================================
-// SUNUCUYU BAŞLAT
+// SUNUCUYU BASLAT
 // ====================================
 
 const PORT = Number(process.env.PORT) || 3000;
 
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`AquaLife server running on port ${PORT}`);
-});
+initializeDatabase()
+
+    .then(() => {
+
+        console.log("AquaLife: PostgreSQL bağlantısı başarılı.");
+
+        app.listen(PORT, "0.0.0.0", () => {
+
+            console.log(`AquaLife server running on port ${PORT}`);
+
+        });
+    })
+
+    .catch(() => {
+
+        console.error(
+            "AquaLife: PostgreSQL başlatılamadı. DATABASE_URL ayarını kontrol edin."
+        );
+
+        process.exit(1);
+    });
