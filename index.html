@@ -1,0 +1,1283 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaLife AI 3.0</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script defer src="questions.js"></script>
+    <script defer src="script.js"></script>
+</head>
+
+<body>
+
+<button id="language" class="language-switch">EN</button>
+
+<!-- GİRİŞ EKRANI -->
+
+<section id="welcomeScreen" class="fullscreen">
+
+    <div class="welcome-visual">
+        <div class="water-orb">
+            <i data-lucide="droplets"></i>
+        </div>
+
+        <div class="orbit"></div>
+        <div class="orbit second"></div>
+
+        <span class="eyebrow">SMART WATER INTELLIGENCE</span>
+
+        <h1>AquaLife <span>AI</span></h1>
+
+        <p data-t="slogan">Her damla, bir gelecek.</p>
+    </div>
+
+    <div class="welcome-card">
+
+        <span class="eyebrow">AQUALIFE 3.0</span>
+
+        <h2 data-t="welcome">Hoş geldiniz</h2>
+
+        <p data-t="welcomeText">
+            Su tüketim alışkanlıklarınızı keşfedin ve geleceği koruyun.
+        </p>
+
+        <form id="welcomeForm">
+
+            <label data-t="firstName">Adınız</label>
+            <input id="firstName" maxlength="50" autocomplete="given-name">
+
+            <label data-t="lastName">Soyadınız</label>
+            <input id="lastName" maxlength="50" autocomplete="family-name">
+
+            <p class="privacy" data-t="privacy">
+                İsim bilgileri yalnızca bu cihazda saklanır.
+                Anket gönüllüdür ve cevaplar isim olmadan araştırma
+                veritabanına gönderilir.
+            </p>
+
+            <label class="check-row">
+                <input type="checkbox" id="consent" required>
+                <span data-t="consent">
+                    Anket cevaplarımın araştırma amacıyla
+                    kaydedilmesini kabul ediyorum.
+                </span>
+            </label>
+
+            <button class="primary" data-t="startSurvey">
+                Ankete başla
+            </button>
+
+        </form>
+
+        <button class="secondary full" id="skipSurvey" data-t="skipSurvey">
+            Ankete katılmadan devam et
+        </button>
+
+        <button class="text-button" id="adminEntry" data-t="admin">
+            Araştırmacı paneli
+        </button>
+
+    </div>
+
+</section>
+
+<!-- ANKET EKRANI -->
+
+<section id="surveyScreen" class="fullscreen hidden">
+
+    <div class="survey-card">
+
+        <div class="brand">
+            <i data-lucide="droplets"></i>
+            AquaLife AI
+        </div>
+
+        <div class="survey-top">
+            <span data-t="survey">Su tüketim alışkanlıkları anketi</span>
+            <strong id="questionNumber"></strong>
+        </div>
+
+        <div class="progress-track">
+            <div id="surveyProgress"></div>
+        </div>
+
+        <h2 id="questionTitle"></h2>
+
+        <p id="questionHint"></p>
+
+        <div id="questionOptions"></div>
+
+        <div class="survey-buttons">
+            <button id="previousQuestion" class="secondary" data-t="back">
+                Geri
+            </button>
+
+            <button id="nextQuestion" class="primary">
+                Sonraki
+            </button>
+        </div>
+
+        <button id="cancelSurvey" class="text-button" data-t="cancel">
+            Anketten ayrıl
+        </button>
+
+    </div>
+
+</section>
+
+<!-- ANA UYGULAMA -->
+
+<div id="application" class="hidden">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">
+                <i data-lucide="droplets"></i>
+            </div>
+
+            <div>
+                AquaLife <span>AI</span>
+                <small>WATER TECHNOLOGY</small>
+            </div>
+        </div>
+
+        <nav>
+
+            <button class="nav-btn active" data-page="dashboard">
+                <i data-lucide="layout-dashboard"></i>
+                <span data-t="dashboard">Ana panel</span>
+            </button>
+
+            <button class="nav-btn" data-page="consumption">
+                <i data-lucide="droplets"></i>
+                <span data-t="consumption">Su tüketimi</span>
+            </button>
+
+            <button class="nav-btn" data-page="garden">
+                <i data-lucide="trees"></i>
+                <span data-t="garden">Akıllı bahçe</span>
+            </button>
+
+            <button class="nav-btn" data-page="turkey">
+                <i data-lucide="map"></i>
+                <span data-t="turkey">Türkiye su kaynakları</span>
+            <button class="nav-btn" data-page="forest">
+    <i data-lucide="trees"></i>
+    <span id="forestNavLabel">Ormanım</span>
+</button>
+
+            <button class="nav-btn" data-page="family">
+                <i data-lucide="users"></i>
+                <span data-t="family">Aile yönetimi</span>
+            </button>
+
+            <button class="nav-btn" data-page="tasks">
+                <i data-lucide="list-checks"></i>
+                <span data-t="tasks">Günlük görevler</span>
+            </button>
+
+            <button class="nav-btn" data-page="assistant">
+                <i data-lucide="sparkles"></i>
+                AquaAI
+            </button>
+
+            <button class="nav-btn" data-page="settings">
+                <i data-lucide="settings"></i>
+                <span data-t="settings">Ayarlar</span>
+            </button>
+
+            <button class="nav-btn" data-page="admin">
+                <i data-lucide="shield-check"></i>
+                <span data-t="admin">Araştırmacı paneli</span>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <i data-lucide="leaf"></i>
+            <h3 data-t="slogan">Her damla, bir gelecek.</h3>
+            <small>TÜBİTAK 2209-A</small>
+        </div>
+
+    </aside>
+
+
+
+    <main>
+
+        <header class="topbar">
+            <div>
+                <small>AQUALIFE / WORKSPACE</small>
+                <h2 id="pageTitle"></h2>
+            </div>
+
+            <div class="header-actions">
+                <span id="clock"></span>
+
+                <button id="theme" class="icon-button" aria-label="Theme">
+                    <i data-lucide="sun-moon"></i>
+                </button>
+
+                <button id="notifications" class="icon-button" aria-label="Notifications">
+                    <i data-lucide="bell"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ANA PANEL -->
+
+        <section id="dashboard" class="page active">
+
+            <div class="hero">
+
+                <div>
+                    <span class="eyebrow">SMART WATER INTELLIGENCE</span>
+
+                    <h1 id="greeting"></h1>
+
+                    <h2 data-t="heroTitle">
+                        Geleceği her damlayla koru.
+                    </h2>
+
+                    <p data-t="heroText">
+                        Su tüketimini takip et, tasarruf et ve doğayı koru.
+                    </p>
+
+                    <button class="primary" data-go="consumption" data-t="addUsage">
+                        Tüketim ekle
+                    </button>
+                </div>
+
+                <div class="hero-orb">
+                    <i data-lucide="droplets"></i>
+                </div>
+
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <i data-lucide="droplets" class="cyan"></i>
+                    <p data-t="dailyUsage">Bugünkü tüketim</p>
+                    <h2 id="dailyValue">0 L</h2>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="leaf" class="green"></i>
+                    <p data-t="savedWater">Hedef altı tüketim</p>
+                    <h2 id="savedValue">0 L</h2>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="wallet" class="purple"></i>
+                    <p data-t="money">Tahmini ekonomik kazanç</p>
+                    <h2 id="moneyValue">₺0</h2>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="target" class="orange"></i>
+                    <p>AquaScore</p>
+                    <h2 id="scoreValue">—</h2>
+                </article>
+
+            </div>
+
+            <div class="grid">
+
+                <article class="panel">
+
+                    <div class="panel-heading">
+                        <h3 data-t="analytics">Tüketim analizi</h3>
+
+                        <select id="chartPeriod">
+                            <option value="7" data-t="weekly">Haftalık</option>
+                            <option value="30" data-t="monthly">Aylık</option>
+                        </select>
+                    </div>
+
+                    <div class="chart">
+                        <canvas id="usageChart"></canvas>
+                    </div>
+
+                </article>
+
+                
+
+<!-- AQUAIMPACT - HER DAMLA BİR FİDAN -->
+
+<article class="aqua-impact-card" id="aquaImpactCard">
+
+    <div class="aqua-impact-header">
+
+        <div>
+
+            <span class="aqua-impact-eyebrow">
+                AQUAIMPACT
+            </span>
+
+            <h2>Her Damla Bir Fidan</h2>
+
+            <p>
+                Bugünün tasarrufu, yarının ormanı.
+            </p>
+
+        </div>
+
+        <div class="aqua-impact-icon">
+            <i data-lucide="sprout"></i>
+        </div>
+
+    </div>
+
+    <div class="aqua-impact-stats">
+
+        <div>
+
+            <span>Tahmini su tasarrufu</span>
+
+            <h3 id="aquaImpactSaved">0 L</h3>
+
+        </div>
+
+        <div>
+
+            <span>Doğrulanmış fidan bağışı</span>
+
+            <h3 id="aquaImpactTrees">0</h3>
+
+        </div>
+
+    </div>
+
+    <div class="aqua-impact-progress-header">
+
+        <span>Fidan ödülü hedefi</span>
+
+        <strong id="aquaImpactPercent">0%</strong>
+
+    </div>
+
+    <div class="aqua-impact-progress">
+
+        <div id="aquaImpactProgressBar"></div>
+
+    </div>
+
+    <p id="aquaImpactRemaining">
+        0 / 30 başarılı gün
+    </p>
+
+    <div class="aqua-impact-certificate">
+
+        <i data-lucide="award"></i>
+
+        <div>
+
+            <strong>Fidan bağış sertifikası</strong>
+
+            <p id="aquaImpactCertificateStatus">
+                Henüz hedef tamamlanmadı.
+            </p>
+
+        </div>
+
+        <i data-lucide="lock"></i>
+
+    </div>
+
+    <button
+        type="button"
+        id="aquaImpactDetails"
+        class="aqua-impact-button">
+
+        <i data-lucide="trees"></i>
+
+        Ormanımı görüntüle
+
+    </button>
+
+    <small class="aqua-impact-note">
+
+        Prototip bağış sistemi.
+        Henüz gerçek fidan bağışı yapılmamaktadır.
+
+    </small>
+
+</article>
+
+<!-- AQUAIMPACT SONU -->
+
+
+                <article class="panel ai-panel">
+                    <h3>✦ AquaAI Insights</h3>
+                    <p id="insight"></p>
+                    <button class="secondary" data-go="assistant" data-t="openAI">
+                        Asistanı aç
+                    </button>
+                </article>
+
+                <article class="panel">
+                    <h3 data-t="dailyTarget">Günlük hedef</h3>
+                    <div class="goal-ring" id="goalRing">
+                        <strong id="goalPercent">0%</strong>
+                    </div>
+                    <p id="goalInfo"></p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- SU TÜKETİMİ -->
+
+        <section id="consumption" class="page">
+
+            <div class="grid">
+
+                <article class="panel">
+
+                    <h3 data-t="addUsage">Tüketim ekle</h3>
+
+                    <form id="usageForm">
+
+                        <label data-t="date">Tarih</label>
+                        <input type="date" id="usageDate" required>
+
+                        <label data-t="member">Aile üyesi</label>
+                        <select id="memberSelect"></select>
+
+                        <label data-t="category">Kategori</label>
+                        <select id="categorySelect"></select>
+
+                        <label data-t="litres">Su miktarı (litre)</label>
+                        <input type="number" id="usageAmount"
+                               min=".1" max="100000" step=".1" required>
+
+                        <button class="primary" data-t="save">Kaydet</button>
+
+                    </form>
+
+                    <button class="secondary" id="completeDay" data-t="completeDay">
+                        Günü tamamla
+                    </button>
+
+                </article>
+
+                <article class="panel">
+                    <h3 data-t="history">Tüketim geçmişi</h3>
+                    <div id="historyList"></div>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- AKILLI BAHÇE -->
+
+        <section id="garden" class="page">
+
+            <article class="panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2 data-t="garden">Akıllı bahçe</h2>
+                        <p data-t="gardenHelp">
+                            Tasarruf yaptıkça bahçen büyüsün.
+                        </p>
+                    </div>
+
+                    <button class="secondary" id="gardenLight" data-t="dayNight">
+                        Gece / Gündüz
+                    </button>
+                </div>
+
+                <div id="garden3D"></div>
+
+                <h3 id="gardenLevel"></h3>
+
+                <progress id="gardenProgress" max="5000" value="0"></progress>
+
+                <p id="gardenInfo"></p>
+
+            </article>
+
+        </section>
+
+        <!-- TÜRKİYE SU KAYNAKLARI -->
+
+        <section id="turkey" class="page">
+
+            <div class="hero turkey-hero">
+                <div>
+                    <span class="eyebrow">NATIONAL WATER OBSERVATORY</span>
+                    <h1 data-t="turkey">Türkiye su kaynakları</h1>
+                    <p data-t="turkeyIntro">
+                        Türkiye'nin su kaynaklarını, havzalarını ve
+                        sürdürülebilirlik sorunlarını keşfet.
+                    </p>
+                </div>
+
+                <i data-lucide="globe" class="large-icon"></i>
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <i data-lucide="waves" class="cyan"></i>
+                    <p data-t="surfaceWater">Yerüstü suları</p>
+                    <small data-t="surfaceDesc">
+                        Akarsular, göller ve barajlar
+                    </small>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="layers" class="green"></i>
+                    <p data-t="groundWater">Yeraltı suları</p>
+                    <small data-t="groundDesc">
+                        Akiferler ve yeraltı rezervleri
+                    </small>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="cloud-sun" class="orange"></i>
+                    <p data-t="drought">Kuraklık</p>
+                    <small data-t="droughtDesc">
+                        Yağış ve iklim koşulları
+                    </small>
+                </article>
+
+                <article class="stat-card">
+                    <i data-lucide="chart-line" class="purple"></i>
+                    <p data-t="waterStress">Su stresi</p>
+                    <small data-t="stressDesc">
+                        Su talebi ve mevcut kaynaklar
+                    </small>
+                </article>
+
+            </div>
+
+            <article class="panel">
+
+                <h3 data-t="waterMap">Türkiye dijital su haritası</h3>
+
+                <p data-t="mapHelp">
+                    Örnek havza ve su kaynağı noktalarına tıklayarak bilgi al.
+                </p>
+
+               
+<div class="atlas-controls">
+
+    <input
+        id="atlasSearch"
+        type="search"
+        placeholder="Su kaynağı ara"
+        aria-label="Search water resources"
+    >
+
+    <select id="atlasFilter">
+        <option value="all">Tümü</option>
+        <option value="basin">Havzalar</option>
+        <option value="lake">Göller</option>
+        <option value="dam">Barajlar</option>
+        <option value="river">Nehirler</option>
+    </select>
+
+    <button
+        id="atlasReset"
+        class="secondary"
+        type="button">
+        Haritayı sıfırla
+    </button>
+
+</div>
+
+<div id="atlasCount"></div>
+
+<div class="atlas-legend">
+    <span><b style="color:#23d7e9">●</b> Havzalar</span>
+    <span><b style="color:#60a5fa">●</b> Göller</span>
+    <span><b style="color:#fbbf24">●</b> Barajlar</span>
+    <span><b style="color:#42e6ac">●</b> Nehirler</span>
+</div>
+
+
+<div class="atlas-dashboard">
+
+    <div class="atlas-map-area">
+
+        <div class="atlas-map-header">
+
+            <div>
+                <span class="atlas-live-dot"></span>
+                <span>Türkiye Dijital Su Atlası</span>
+            </div>
+
+            <button type="button" id="atlasFullscreen">
+                ⛶
+            </button>
+
+        </div>
+
+        <div id="waterMap"></div>
+
+    </div>
+
+    <aside class="atlas-city-panel">
+
+        <div class="atlas-panel-heading">
+            <span>📍 BÖLGESEL SU ANALİZİ</span>
+        </div>
+
+        <h2 id="atlasCityName">Türkiye</h2>
+
+        <p id="atlasCityDescription">
+            Detayları incelemek için haritadan bir şehir seçin.
+        </p>
+
+        <div class="atlas-stat-card">
+
+            <span>Baraj doluluk oranı</span>
+
+            <h2 id="atlasDamRate">— %</h2>
+
+            <div class="atlas-progress">
+                <div id="atlasDamProgress"></div>
+            </div>
+
+            <small id="atlasUpdateDate">
+                Güncel veri mevcut değil
+            </small>
+
+        </div>
+
+        <div class="atlas-stat-card">
+
+            <h3>💧 Su kaynakları</h3>
+
+            <div id="atlasCityResources">
+                Henüz şehir seçilmedi.
+            </div>
+
+        </div>
+
+        <div class="atlas-ai-card">
+
+            <div class="atlas-ai-heading">
+                <span>✦ AquaAI</span>
+                <span class="atlas-ai-badge">AI</span>
+            </div>
+
+            <p id="atlasAiAdvice">
+                Bölgeye özel su tasarrufu önerileri
+                burada gösterilecek.
+            </p>
+
+            <button type="button" id="atlasAiButton">
+                Yapay zekâ ile analiz et
+            </button>
+
+        </div>
+
+        <div class="atlas-source">
+
+            <h4>Resmî veri kaynakları</h4>
+
+            <a href="https://www.dsi.gov.tr/"
+               target="_blank"
+               rel="noopener noreferrer">
+                DSİ
+            </a>
+
+            <a href="https://www.mgm.gov.tr/"
+               target="_blank"
+               rel="noopener noreferrer">
+                MGM
+            </a>
+
+            <a href="https://www.tuik.gov.tr/"
+               target="_blank"
+               rel="noopener noreferrer">
+                TÜİK
+            </a>
+
+        </div>
+
+    </aside>
+
+</div>
+
+<div class="atlas-summary-grid">
+
+    <div class="atlas-summary-card">
+        <span>🏙️</span>
+        <h2>81</h2>
+        <p>İl</p>
+    </div>
+
+    <div class="atlas-summary-card">
+        <span>💧</span>
+        <h2 id="atlasTotalResources">18</h2>
+        <p>Haritadaki su kaynakları</p>
+    </div>
+
+    <div class="atlas-summary-card">
+        <span>🌊</span>
+        <h2>25</h2>
+        <p>Türkiye'nin su havzaları</p>
+    </div>
+
+    <div class="atlas-summary-card">
+        <span>📊</span>
+        <h2>4</h2>
+        <p>Kaynak kategorisi</p>
+    </div>
+
+</div>
+
+
+<div id="atlasList" class="atlas-list"></div>
+
+
+                <div class="info-box" id="mapInfo"></div>
+
+            </article>
+
+            <div class="grid section-gap">
+
+                <article class="panel">
+                    <h3 data-t="damStatus">Baraj doluluk oranları</h3>
+                    <p data-t="officialNote">
+                        Güncel veriler için resmi su idarelerini inceleyin.
+                    </p>
+                    <div id="damLinks"></div>
+                </article>
+
+                <article class="panel">
+                    <h3 data-t="waterSituation">Su kaynaklarının genel durumu</h3>
+                    <div id="waterFacts"></div>
+                </article>
+
+                <article class="panel">
+
+                    <h3 data-t="nationalReport">Resmi veri hesaplayıcısı</h3>
+
+                    <form id="nationalForm">
+
+                        <label data-t="annual">Yıllık su miktarı (milyar m³)</label>
+                        <input id="annualWater" type="number" min="0" step="any" required>
+
+                        <label data-t="source">Veri kaynağı, gösterge ve yıl</label>
+                        <input id="dataSource" maxlength="250" required>
+
+                        <button class="primary" data-t="calculate">Hesapla</button>
+
+                    </form>
+
+                    <div class="info-box" id="nationalResult"></div>
+
+                </article>
+
+                <article class="panel">
+
+                    <h3 data-t="simulation">Toplumsal su tasarrufu simülasyonu</h3>
+
+                    <form id="simulationForm">
+
+                        <label data-t="people">Kişi sayısı</label>
+                        <input id="peopleCount" type="number"
+                               min="1" max="1000000000" value="10000" required>
+
+                        <label data-t="savingPerPerson">Kişi başına günlük tasarruf (L)</label>
+                        <input id="savingPerPerson" type="number"
+                               min="0" max="1000" value="10" required>
+
+                        <button class="primary" data-t="calculate">Hesapla</button>
+
+                    </form>
+
+                    <div class="info-box" id="simulationResult"></div>
+
+                </article>
+
+            </div>
+
+            <article class="panel section-gap">
+
+                <h3 data-t="sources">Resmi veri kaynakları</h3>
+
+                <div class="source-grid">
+
+                    <a href="https://www.dsi.gov.tr/" target="_blank" rel="noopener">DSİ ↗</a>
+                    <a href="https://data.tuik.gov.tr/" target="_blank" rel="noopener">TÜİK ↗</a>
+                    <a href="https://www.mgm.gov.tr/" target="_blank" rel="noopener">MGM ↗</a>
+                    <a href="https://www.tarimorman.gov.tr/SYGM" target="_blank" rel="noopener">SYGM ↗</a>
+
+                </div>
+
+            </article>
+
+        </section>
+
+        <!-- AİLE -->
+
+        <section id="family" class="page">
+
+            <article class="panel">
+
+                <h3 data-t="family">Aile yönetimi</h3>
+
+                <form id="familyForm">
+                    <label data-t="memberName">Üye adı</label>
+                    <input id="memberName" maxlength="40" required>
+                    <button class="primary" data-t="addMember">Üye ekle</button>
+                </form>
+
+                <div id="familyList"></div>
+
+            </article>
+
+        </section>
+
+        <!-- GÖREVLER -->
+
+        <section id="tasks" class="page">
+
+            <article class="panel">
+                <h3 data-t="tasks">Günlük görevler</h3>
+                <div id="taskList"></div>
+            </article>
+
+        </section>
+
+        <!-- YAPAY ZEKA -->
+
+        <section id="assistant" class="page">
+
+            <article class="panel chat-panel">
+
+                <div class="chat-header">
+                    <div class="ai-avatar">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+
+                    <div>
+                        <h2>AquaAI</h2>
+                        <small id="aiStatus"></small>
+                    </div>
+                </div>
+
+                <div id="chatMessages"></div>
+
+                <p class="privacy" data-t="aiPrivacy">
+                    Mesaj gönderdiğinizde sorunuz ve toplam tüketim
+                    değerleriniz AI sağlayıcısına iletilebilir.
+                    Kişisel bilgilerinizi yazmayın.
+                </p>
+
+                <div class="suggestions">
+                    <button class="secondary prompt" data-t="prompt1">
+                        Tüketimimi analiz et
+                    </button>
+
+                    <button class="secondary prompt" data-t="prompt2">
+                        Tasarruf önerileri ver
+                    </button>
+                </div>
+
+                <form id="chatForm">
+                    <input id="chatInput" maxlength="1000" required>
+                    <button class="primary" aria-label="Send">
+                        <i data-lucide="send"></i>
+                    </button>
+                </form>
+
+            </article>
+
+        </section>
+
+        <!-- AYARLAR -->
+
+        <section id="settings" class="page">
+
+            <article class="panel">
+
+                <h3 data-t="settings">Ayarlar</h3>
+
+                <form id="settingsForm">
+
+                    <label data-t="targetSetting">Günlük aile hedefi (L)</label>
+                    <input id="targetSetting" type="number" min="1" max="100000" required>
+
+                    <label data-t="priceSetting">Su fiyatı (TL/m³)</label>
+                    <input id="priceSetting" type="number" min="0" step=".01" required>
+
+                    <button class="primary" data-t="save">Kaydet</button>
+
+                </form>
+
+                <button id="resetProfile" class="secondary" data-t="reset">
+                    Yeni katılımcı / Yerel verileri temizle
+                </button>
+
+            </article>
+
+        </section>
+
+        <!-- ARAŞTIRMACI PANELİ -->
+
+        <section id="admin" class="page">
+
+            <article class="panel" id="adminLogin">
+
+                <h2 data-t="admin">Araştırmacı paneli</h2>
+
+                <form id="adminForm">
+
+                    <label data-t="password">Yönetici şifresi</label>
+                    <input type="password" id="adminPassword"
+                           autocomplete="current-password" required>
+
+                    <button class="primary" data-t="login">Giriş yap</button>
+
+                </form>
+
+            </article>
+
+            <div id="adminContent" class="hidden">
+
+                <div class="panel-heading">
+
+                    <h2 data-t="surveyResults">Anket sonuçları</h2>
+
+                    <button id="downloadSurvey" class="primary" data-t="download">
+                        CSV indir
+                    </button>
+
+                    <button id="adminLogout" class="secondary" data-t="logout">
+                        Çıkış
+                    </button>
+
+                </div>
+
+                <article class="stat-card">
+                    <p data-t="participants">Toplam katılımcı</p>
+                    <h2 id="participantCount">0</h2>
+                </article>
+
+                <div id="surveyResults" class="grid section-gap"></div>
+
+            </div>
+
+        </section>
+<!-- =====================================
+     AQUAIMPACT - ORMANIM SAYFASI
+====================================== -->
+
+<section class="page" id="forest">
+
+    <div class="forest-hero">
+
+        <div class="forest-hero-content">
+
+            <span class="forest-eyebrow">
+                AQUAIMPACT • GREEN FUTURE
+            </span>
+
+            <h1 id="forestTitle">
+                Benim Ormanım
+            </h1>
+
+            <p id="forestDescription">
+                Her sürdürülebilir adım,
+                daha yeşil bir gelecek.
+            </p>
+
+            <span class="forest-demo-label">
+                Sanal orman · Prototip
+            </span>
+
+        </div>
+
+        <div id="forestScene">
+
+            <canvas id="forestCanvas"></canvas>
+
+        </div>
+
+        <div class="forest-controls">
+            <button id="forestDayNight" title="Gece / Gündüz">
+    <i data-lucide="moon"></i>
+</button>
+
+            <button id="forestRotateLeft">
+                <i data-lucide="rotate-ccw"></i>
+            </button>
+
+            <button id="forestZoomIn">
+                <i data-lucide="zoom-in"></i>
+            </button>
+
+            <button id="forestZoomOut">
+                <i data-lucide="zoom-out"></i>
+            </button>
+
+            <button id="forestRotateRight">
+                <i data-lucide="rotate-cw"></i>
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- ORMAN İSTATİSTİKLERİ -->
+
+    <div class="forest-stats">
+
+        <article class="forest-stat">
+
+            <i data-lucide="calendar-check"></i>
+
+            <p>Başarılı gün</p>
+
+            <h2 id="forestDays">0/30</h2>
+
+        </article>
+
+        <article class="forest-stat">
+
+            <i data-lucide="tree-pine"></i>
+
+            <p>Sanal ağaçlar</p>
+
+            <h2 id="forestVirtualTrees">0</h2>
+
+        </article>
+
+        <article class="forest-stat">
+
+            <i data-lucide="sprout"></i>
+
+            <p>Doğrulanmış fidan bağışı</p>
+
+            <h2 id="forestRealTrees">0</h2>
+
+        </article>
+
+        <article class="forest-stat">
+
+            <i data-lucide="medal"></i>
+
+            <p>Kazanılan rozetler</p>
+
+            <h2 id="forestBadgeCount">0/3</h2>
+
+        </article>
+
+    </div>
+
+    <!-- FİDAN HEDEFİ -->
+
+    <article class="forest-panel">
+
+        <h2>Fidan yolculuğun</h2>
+
+        <p>
+            Sürdürülebilir alışkanlıklarla
+            çevresel katkı hedefini tamamla.
+        </p>
+
+        <div class="forest-progress-header">
+
+            <span>30 günlük hedef</span>
+
+            <strong id="forestProgressPercent">
+                0%
+            </strong>
+
+        </div>
+
+        <div class="forest-progress">
+
+            <div id="forestProgressBar"></div>
+
+        </div>
+
+        <p id="forestRemaining">
+            30 başarılı gün kaldı.
+        </p>
+
+    </article>
+
+    <!-- BAŞARI ROZETLERİ -->
+
+    <article class="forest-panel">
+
+        <h2>Başarı rozetlerim</h2>
+
+        <div class="forest-badges">
+
+            <div class="forest-badge locked"
+                 id="forestBadge7">
+
+                <i data-lucide="leaf"></i>
+
+                <h3>Çevre Dostu</h3>
+
+                <p>7 başarılı gün</p>
+
+                <span>Kilitli</span>
+
+            </div>
+
+            <div class="forest-badge locked"
+                 id="forestBadge15">
+
+                <i data-lucide="droplets"></i>
+
+                <h3>Su Koruyucusu</h3>
+
+                <p>15 başarılı gün</p>
+
+                <span>Kilitli</span>
+
+            </div>
+
+            <div class="forest-badge locked"
+                 id="forestBadge30">
+
+                <i data-lucide="trees"></i>
+
+                <h3>Orman Elçisi</h3>
+
+                <p>30 başarılı gün</p>
+
+                <span>Kilitli</span>
+
+            </div>
+
+        </div>
+
+    </article>
+
+    <!-- BAĞIŞ GEÇMİŞİ -->
+
+    <article class="forest-panel">
+
+        <h2>Bağış geçmişim</h2>
+
+        <div id="forestDonationHistory"
+             class="forest-empty">
+
+            <i data-lucide="sprout"></i>
+
+            <h3>Henüz doğrulanmış bağış yok</h3>
+
+            <p>
+                Gerçek bağışlar doğrulandıktan
+                sonra burada görüntülenecek.
+            </p>
+
+        </div>
+
+    </article>
+
+    <!-- DİJİTAL SERTİFİKA -->
+
+    <article class="forest-panel">
+
+        <h2>Dijital sertifikalarım</h2>
+
+        <div class="forest-certificate">
+
+            <i data-lucide="award"></i>
+
+            <h3>Fidan Bağış Sertifikası</h3>
+
+            <p id="forestCertificateStatus">
+                Henüz doğrulanmış bağış bulunmuyor.
+            </p>
+
+            <button id="forestCertificateButton"
+                    disabled>
+
+                <i data-lucide="lock"></i>
+
+                Sertifikayı görüntüle
+
+            </button>
+
+        </div>
+
+    </article>
+
+    <!-- SPONSORLUK -->
+
+    <article class="forest-panel">
+
+        <h2>Sürdürülebilir gelecek ortakları</h2>
+
+        <p>
+            Belediyeler, çevre kuruluşları,
+            üniversiteler ve şirketlerle
+            iş birliği yapılması hedeflenmektedir.
+        </p>
+
+        <div class="forest-partners">
+
+            <div>
+                <i data-lucide="building-2"></i>
+                Belediyeler
+            </div>
+
+            <div>
+                <i data-lucide="trees"></i>
+                Çevre kuruluşları
+            </div>
+
+            <div>
+                <i data-lucide="graduation-cap"></i>
+                Üniversiteler
+            </div>
+
+            <div>
+                <i data-lucide="handshake"></i>
+                Kurumsal sponsorlar
+            </div>
+
+        </div>
+
+        <p class="forest-disclaimer">
+            Bu sistem araştırma projesi kapsamında
+            geliştirilen bir prototiptir.
+            Henüz sponsorluk anlaşması veya
+            gerçek fidan bağışı bulunmamaktadır.
+        </p>
+
+    </article>
+
+</section>
+
+<!-- ORMANIM SAYFASI SONU -->
+    </main>
+
+</div>
+
+<div id="toast" role="status"></div>
+
+</body>
+</html>
